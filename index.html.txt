@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>แบบบันทึกเฝ้าระวังการเกิดภาวะกล้ามเนื้ออ่อนแรงในผู้ป่วยวิกฤติ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: #f8fafc;
+        }
+        .grade-btn.active {
+            background-color: #0d9488 !important;
+            color: #ffffff !important;
+            border-color: #0f766e !important;
+            font-weight: 700;
+            box-shadow: 0 2px 4px rgba(13, 148, 136, 0.3);
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            body {
+                background-color: white !important;
+                color: black !important;
+                font-size: 11pt;
+            }
+            .card-box {
+                border: 1px solid #cbd5e1 !important;
+                box-shadow: none !important;
+                break-inside: avoid;
+                margin-bottom: 12px !important;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen pb-16">
+
+    <header class="bg-gradient-to-r from-teal-800 via-teal-700 to-cyan-800 text-white shadow-lg no-print sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-3">
+            <div class="flex items-center gap-3">
+                <div class="p-2.5 bg-white/10 rounded-xl backdrop-blur-md border border-white/20">
+                    <i data-lucide="activity" class="w-6 h-6 text-teal-200"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight">แบบบันทึกเฝ้าระวังการเกิดภาวะกล้ามเนื้ออ่อนแรงในผู้ป่วยวิกฤติ</h1>
+                    <p class="text-xs text-teal-100/80">ICU-Acquired Weakness (ICUAW) & MRC Sum-Score Assessment Tool</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="toggleHistoryModal(true)" class="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg text-sm font-medium transition flex items-center gap-1.5 border border-white/20">
+                    <i data-lucide="history" class="w-4 h-4"></i> ประวัติบันทึก (<span id="historyCount">0</span>)
+                </button>
+                <button onclick="generatePatientQRCode()" class="px-3.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-sm font-semibold transition flex items-center gap-1.5 shadow-md">
+                    <i data-lucide="qr-code" class="w-4 h-4"></i> QR ผลประเมิน
+                </button>
+                <button onclick="saveRecord()" class="px-3.5 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg text-sm font-semibold transition flex items-center gap-1.5 shadow-md">
+                    <i data-lucide="save" class="w-4 h-4"></i> บันทึกข้อมูล
+                </button>
+                <button onclick="window.print()" class="px-3.5 py-1.5 bg-sky-500 hover:bg-sky-600 text-white rounded-lg text-sm font-semibold transition flex items-center gap-1.5 shadow-md">
+                    <i data-lucide="printer" class="w-4 h-4"></i> พิมพ์ / PDF
+                </button>
+                <button onclick="resetForm()" class="px-2.5 py-1.5 bg-slate-700/60 hover:bg-slate-800 text-slate-200 rounded-lg text-sm transition flex items-center gap-1">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i> ล้าง
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div id="toastMessage" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 text-sm border border-slate-700">
+        <i data-lucide="info" class="w-5 h-5 text-teal-400" id="toastIcon"></i>
+        <span id="toastText">บันทึกข้อมูลเรียบร้อยแล้ว</span>
+    </div>
+
+    <main class="max-w-6xl mx-auto px-4 mt-6 space-y-6">
+
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 card-box">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <div class="flex items-center gap-2 text-teal-800 font-bold text-lg">
+                    <i data-lucide="user-check" class="w-5 h-5 text-teal-600"></i>
+                    <h2>ข้อมูลผู้ป่วยและการรับเข้า (Patient Profile)</h2>
+                </div>
+                <span class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full font-medium">ICU Clinical Form</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อ-สกุล / HN / AN ผู้ป่วย <span class="text-rose-500">*</span></label>
+                    <input type="text" id="patientInfo" placeholder="เช่น นายสมชาย ใจดี (HN 6601234)" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">การวินิจฉัยโรคแรกรับ (Diagnosis)</label>
+                    <input type="text" id="diagnosis" placeholder="เช่น Septic shock, Respiratory Failure" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">วันที่รับเข้า ICU</label>
+                    <input type="date" id="icuAdmitDate" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">วันที่และเวลาประเมิน</label>
+                    <input type="datetime-local" id="evalDateTime" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">พยาบาลผู้ประเมิน</label>
+                    <input type="text" id="nurseName" placeholder="ชื่อ-นามสกุล พยาบาลผู้บันทึก" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition">
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 card-box">
+            <div class="flex flex-wrap justify-between items-center border-b border-slate-100 pb-3 mb-4 gap-2">
+                <div class="flex items-center gap-2 text-teal-800 font-bold text-lg">
+                    <span class="bg-teal-100 text-teal-800 text-xs px-2.5 py-1 rounded-full font-bold">ส่วนที่ 1</span>
+                    <h2>การคัดกรองปัจจัยเสี่ยงแรกรับ/ประจำวัน (Risk Factor Screening)</h2>
+                </div>
+                <div id="riskStatusBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200 flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-slate-400"></span> ไม่พบปัจจัยเสี่ยง
+                </div>
+            </div>
+            <p class="text-xs text-slate-500 mb-4">* ประเมินทุกวัน หากพบอย่างน้อย 1 ข้อ ถือเป็นกลุ่มเสี่ยงที่ต้องเฝ้าระวังติดตามอย่างใกล้ชิด</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                <!-- Risk Item 1 -->
+                <label class="flex items-center justify-between p-3.5 border border-slate-200 rounded-xl hover:bg-slate-50/80 cursor-pointer transition select-none">
+                    <span class="text-slate-700 font-medium">1. ใส่เครื่องช่วยหายใจต่อเนื่อง (Ventilator) &gt; 48 ชม.</span>
+                    <input type="checkbox" onchange="evaluateRisk()" class="risk-checkbox w-5 h-5 text-teal-600 rounded-md focus:ring-teal-500 border-slate-300">
+                </label>
+                <!-- Risk Item 2 -->
+                <label class="flex items-center justify-between p-3.5 border border-slate-200 rounded-xl hover:bg-slate-50/80 cursor-pointer transition select-none">
+                    <span class="text-slate-700 font-medium">2. มีภาวะติดเชื้อในกระแสเลือดรุนแรง (Sepsis / Septic shock)</span>
+                    <input type="checkbox" onchange="evaluateRisk()" class="risk-checkbox w-5 h-5 text-teal-600 rounded-md focus:ring-teal-500 border-slate-300">
+                </label>
+                <!-- Risk Item 3 -->
+                <label class="flex items-center justify-between p-3.5 border border-slate-200 rounded-xl hover:bg-slate-50/80 cursor-pointer transition select-none">
+                    <span class="text-slate-700 font-medium">3. สเตียรอยด์ขนาดสูง (High-dose Corticosteroids) / NMBAs</span>
+                    <input type="checkbox" onchange="evaluateRisk()" class="risk-checkbox w-5 h-5 text-teal-600 rounded-md focus:ring-teal-500 border-slate-300">
+                </label>
+                <!-- Risk Item 4 -->
+                <label class="flex items-center justify-between p-3.5 border border-slate-200 rounded-xl hover:bg-slate-50/80 cursor-pointer transition select-none">
+                    <span class="text-slate-700 font-medium">4. ภาวะอวัยวะล้มเหลวหลายระบบ (MODS)</span>
+                    <input type="checkbox" onchange="evaluateRisk()" class="risk-checkbox w-5 h-5 text-teal-600 rounded-md focus:ring-teal-500 border-slate-300">
+                </label>
+                <!-- Risk Item 5 -->
+                <label class="flex items-center justify-between p-3.5 border border-slate-200 rounded-xl hover:bg-slate-50/80 cursor-pointer transition select-none">
+                    <span class="text-slate-700 font-medium">5. นอนเตียงโดยไม่มีการเคลื่อนไหวร่างกาย (Immobilization) &gt; 3 วัน</span>
+                    <input type="checkbox" onchange="evaluateRisk()" class="risk-checkbox w-5 h-5 text-teal-600 rounded-md focus:ring-teal-500 border-slate-300">
+                </label>
+                <!-- Risk Item 6 -->
+                <label class="flex items-center justify-between p-3.5 border border-slate-200 rounded-xl hover:bg-slate-50/80 cursor-pointer transition select-none">
+                    <span class="text-slate-700 font-medium">6. ระดับน้ำตาลในเลือดสูงอย่างต่อเนื่อง (Hyperglycemia)</span>
+                    <input type="checkbox" onchange="evaluateRisk()" class="risk-checkbox w-5 h-5 text-teal-600 rounded-md focus:ring-teal-500 border-slate-300">
+                </label>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 card-box">
+            <div class="flex flex-wrap justify-between items-center border-b border-slate-100 pb-3 mb-4 gap-2">
+                <div class="flex items-center gap-2 text-teal-800 font-bold text-lg">
+                    <span class="bg-teal-100 text-teal-800 text-xs px-2.5 py-1 rounded-full font-bold">ส่วนที่ 2</span>
+                    <h2>การประเมินความพร้อมประจำวัน (Daily Assessment)</h2>
+                </div>
+                <div id="readinessStatusBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200 flex items-center gap-1.5">
+                    <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i> รอการประเมิน
+                </div>
+            </div>
+            <p class="text-xs text-slate-500 mb-4">* ประเมินช่วงเช้าของทุกวัน หากผ่านทั้ง 2 ข้อ จึงจะสามารถประเมิน MRC Sum Score ในส่วนที่ 3 ได้</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Item 1: RASS -->
+                <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-3">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-sm">1. ระดับความรู้สึกตัว (RASS Score)</h3>
+                            <p class="text-xs text-slate-500">เกณฑ์ผ่าน: RASS Score -1 ถึง +1</p>
+                        </div>
+                        <span id="rassBadge" class="text-xs px-2.5 py-0.5 rounded-full font-bold bg-slate-200 text-slate-600">รอดำเนินการ</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <label class="text-xs font-semibold text-slate-600">ระบุ RASS Value:</label>
+                        <select id="rassValue" onchange="evaluateReadiness()" class="px-3.5 py-2 border border-slate-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-teal-500 outline-none w-full">
+                            <option value="">-- เลือกค่า RASS Score --</option>
+                            <option value="+4">+4 (Combative - ก้าวร้าวรุนแรง)</option>
+                            <option value="+3">+3 (Very Agitated - ดึงสาย/ท่อ)</option>
+                            <option value="+2">+2 (Agitated - กระสับกระส่าย)</option>
+                            <option value="+1">+1 (Restless - ไม่อยู่นิ่ง) [ผ่าน]</option>
+                            <option value="0">0 (Alert & Calm - ตื่นสงบ) [ผ่าน]</option>
+                            <option value="-1">-1 (Drowsy - ง่วงซึมสบตา &gt;10วินาที) [ผ่าน]</option>
+                            <option value="-2">-2 (Light Sedation - ลืมตาสบตา &lt;10วินาที)</option>
+                            <option value="-3">-3 (Moderate Sedation - ลืมตาไม่สบตา)</option>
+                            <option value="-4">-4 (Deep Sedation - ไม่ตอบสนองต่อเสียง)</option>
+                            <option value="-5">-5 (Unarousal - ไม่ตอบสนองใดๆ)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Item 2: 5 Open Commands -->
+                <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-3">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-sm">2. การทำตามสั่งง่ายๆ (5 Open Commands)</h3>
+                            <p class="text-xs text-slate-500">เกณฑ์ผ่าน: ทำตามสั่งได้ถูกต้อง $\ge$ 3 ใน 5 ข้อ</p>
+                        </div>
+                        <span id="commandBadge" class="text-xs px-2.5 py-0.5 rounded-full font-bold bg-slate-200 text-slate-600">รอดำเนินการ</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <label class="text-xs font-semibold text-slate-600">จำนวนข้อที่ทำได้:</label>
+                        <select id="commandValue" onchange="evaluateReadiness()" class="px-3.5 py-2 border border-slate-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-teal-500 outline-none w-full">
+                            <option value="">-- เลือกคะแนนการทำตามสั่ง --</option>
+                            <option value="0">0 / 5 ข้อ</option>
+                            <option value="1">1 / 5 ข้อ</option>
+                            <option value="2">2 / 5 ข้อ</option>
+                            <option value="3">3 / 5 ข้อ [ผ่าน]</option>
+                            <option value="4">4 / 5 ข้อ [ผ่าน]</option>
+                            <option value="5">5 / 5 ข้อ [ผ่าน]</option>
+                        </select>
+                    </div>
+                    <div class="text-[11px] text-slate-500 bg-white p-2.5 rounded-lg border border-slate-200">
+                        <span class="font-semibold text-slate-700">5 คำสั่งทดสอบ:</span> 1.ลืมตา/หลับตา, 2.มองตามนิ้ว, 3.อ้าปาก/แลบลิ้น, 4.พยักหน้า/ส่ายหน้า, 5.บีบมือผู้ตรวจ
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="section3Container" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 card-box opacity-50 pointer-events-none transition-all duration-300">
+            <div class="flex flex-wrap justify-between items-center border-b border-slate-100 pb-3 mb-4 gap-2">
+                <div class="flex items-center gap-2 text-teal-800 font-bold text-lg">
+                    <span class="bg-teal-100 text-teal-800 text-xs px-2.5 py-1 rounded-full font-bold">ส่วนที่ 3</span>
+                    <h2>แบบประเมินกำลังกล้ามเนื้อ (MRC Sum-Score)</h2>
+                </div>
+                <div id="section3LockMsg" class="text-xs text-rose-600 font-semibold flex items-center gap-1 bg-rose-50 px-3 py-1 rounded-full border border-rose-200">
+                    <i data-lucide="lock" class="w-3.5 h-3.5"></i> ต้องผ่านการประเมินส่วนที่ 2 ก่อนจึงจะปลดล็อก
+                </div>
+            </div>
+
+            <!-- Grade reference card -->
+            <div class="mb-5 bg-teal-50/70 p-4 rounded-xl border border-teal-100 text-xs text-slate-700 leading-relaxed">
+                <span class="font-bold text-teal-900 block mb-1.5 text-sm">เกณฑ์การให้คะแนนแต่ละกลุ่มกล้ามเนื้อ (Grade 0 - 5):</span>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                    <div class="bg-white p-2 rounded-lg border border-teal-100"><span class="font-bold text-teal-800">Grade 0:</span> ไม่มีการหดตัวของกล้ามเนื้อเลย</div>
+                    <div class="bg-white p-2 rounded-lg border border-teal-100"><span class="font-bold text-teal-800">Grade 1:</span> มีการหดตัวเล็กน้อย แต่ไม่มีการเคลื่อนไหว</div>
+                    <div class="bg-white p-2 rounded-lg border border-teal-100"><span class="font-bold text-teal-800">Grade 2:</span> เคลื่อนไหวในแนวราบ ยกต้านแรงโน้มถ่วงไม่ได้</div>
+                    <div class="bg-white p-2 rounded-lg border border-teal-100"><span class="font-bold text-teal-800">Grade 3:</span> เคลื่อนไหวต้านแรงโน้มถ่วงได้ แต่ต้านแรงผู้ตรวจไม่ได้</div>
+                    <div class="bg-white p-2 rounded-lg border border-teal-100"><span class="font-bold text-teal-800">Grade 4:</span> เคลื่อนไหวต้านแรงผู้ตรวจได้บางส่วน</div>
+                    <div class="bg-white p-2 rounded-lg border border-teal-100"><span class="font-bold text-teal-800">Grade 5:</span> กำลังกล้ามเนื้อปกติ ต้านแรงได้เต็มที่</div>
+                </div>
+            </div>
+
+            <!-- Muscle groups interactive table -->
+            <div class="space-y-4">
+                <div class="hidden md:grid grid-cols-12 text-xs font-bold text-slate-500 uppercase px-3 py-2 bg-slate-100 rounded-lg">
+                    <div class="col-span-4">กลุ่มกล้ามเนื้อที่ประเมิน</div>
+                    <div class="col-span-4 text-center">ข้างขวา (0-5 คะแนน)</div>
+                    <div class="col-span-4 text-center">ข้างซ้าย (0-5 คะแนน)</div>
+                </div>
+
+                <div id="muscleList" class="space-y-3 text-sm">
+                    <!-- Muscle items dynamically initialized via JS -->
+                </div>
+            </div>
+
+            <!-- Total Score Summary Banner -->
+            <div class="mt-6 p-5 rounded-2xl bg-gradient-to-r from-teal-900 to-slate-900 text-white flex flex-wrap justify-between items-center gap-4 shadow-md">
+                <div class="space-y-1">
+                    <span class="text-xs text-teal-300 font-semibold uppercase tracking-wider">คะแนนรวมทั้งหมด (Total MRC Sum-Score)</span>
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-4xl font-black text-emerald-400" id="totalMrcScore">60</span>
+                        <span class="text-sm text-slate-300">/ 60 คะแนน</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="text-right text-xs text-teal-200">
+                        <div>ขวา: <span id="subtotalRightText" class="font-bold text-white">30</span>/30</div>
+                        <div>ซ้าย: <span id="subtotalLeftText" class="font-bold text-white">30</span>/30</div>
+                    </div>
+                    <div id="mrcCategoryBadge" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                        กำลังกล้ามเนื้อปกติ (MRC ≥ 48)
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 card-box">
+            <div class="flex items-center gap-2 border-b border-slate-100 pb-3 mb-4 text-teal-800 font-bold text-lg">
+                <span class="bg-teal-100 text-teal-800 text-xs px-2.5 py-1 rounded-full font-bold">ส่วนที่ 4</span>
+                <h2>สรุปผลการประเมินและการบันทึกการพยาบาล (Summary & Nursing Care)</h2>
+            </div>
+
+            <!-- Auto Summary Status Panel -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <!-- Case A: Failed Sec 2 -->
+                <div id="cardFailSec2" class="p-4 rounded-xl border border-slate-200 bg-slate-50 transition">
+                    <div class="flex items-center gap-2 font-bold text-slate-700 text-sm mb-1.5">
+                        <input type="radio" name="careResult" id="radioFailSec2" disabled class="text-teal-600 focus:ring-teal-500">
+                        <label for="radioFailSec2">ไม่ผ่านส่วนที่ 2</label>
+                    </div>
+                    <p class="text-xs text-slate-500">ไม่รู้สึกตัว / ไม่ทำตามสั่งง่ายๆ ตามเกณฑ์</p>
+                </div>
+
+                <!-- Case B: MRC >= 48 -->
+                <div id="cardMrcNormal" class="p-4 rounded-xl border border-slate-200 bg-slate-50 transition">
+                    <div class="flex items-center gap-2 font-bold text-slate-700 text-sm mb-1.5">
+                        <input type="radio" name="careResult" id="radioMrcNormal" disabled class="text-teal-600 focus:ring-teal-500">
+                        <label for="radioMrcNormal">คะแนน MRC ≥ 48 คะแนน</label>
+                    </div>
+                    <p class="text-xs text-slate-500">ปกติ / ความเสี่ยงต่อภาวะ ICUAW ต่ำ</p>
+                </div>
+
+                <!-- Case C: MRC < 48 (ICUAW) -->
+                <div id="cardMrcICUAW" class="p-4 rounded-xl border border-slate-200 bg-slate-50 transition">
+                    <div class="flex items-center gap-2 font-bold text-slate-700 text-sm mb-1.5">
+                        <input type="radio" name="careResult" id="radioMrcICUAW" disabled class="text-teal-600 focus:ring-teal-500">
+                        <label for="radioMrcICUAW">คะแนน MRC &lt; 48 คะแนน</label>
+                    </div>
+                    <p class="text-xs text-slate-500">เข้าเกณฑ์วินิจฉัยภาวะ ICUAW</p>
+                </div>
+            </div>
+
+            <!-- Nursing Care Protocols Checklist -->
+            <div class="space-y-4">
+                <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                    <i data-lucide="clipboard-list" class="w-4.5 h-4.5 text-teal-600"></i> แผนการจัดการและการพยาบาล (Nursing Interventions Checklist):
+                </h3>
+
+                <div id="interventionList" class="space-y-2 text-sm bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <p class="text-xs text-slate-400 italic">โปรดทำแบบประเมินในส่วนที่ 2 และ 3 เพื่อแสดงรายการการพยาบาลที่แนะนำ</p>
+                </div>
+
+                <!-- Custom Nursing Note -->
+                <div class="pt-2">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">บันทึกการพยาบาลเพิ่มเติม (Nursing Progress Note)</label>
+                    <textarea id="nurseNotes" rows="3" placeholder="ระบุการพยาบาลเพิ่มเติม อาการเปลี่ยนแปลง การตอบสนอง หรือข้อสังเกตพิเศษ..." class="w-full p-3.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-teal-500 outline-none transition"></textarea>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 card-box space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
+                <div>
+                    <p class="text-xs font-semibold text-slate-500 mb-2">ลายมือชื่อพยาบาลผู้ประเมิน</p>
+                    <div class="border-b-2 border-dashed border-slate-300 pb-2 font-bold text-slate-800 text-base" id="signNurseName">
+                        -
+                    </div>
+                </div>
+                <div>
+                    <p class="text-xs font-semibold text-slate-500 mb-2">วัน/เดือน/ปี - เวลาที่ประเมิน</p>
+                    <div class="border-b-2 border-dashed border-slate-300 pb-2 font-bold text-slate-800 text-base" id="signDateTime">
+                        -
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <div id="historyModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden border border-slate-100">
+            <div class="p-4 bg-slate-900 text-white flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="history" class="w-5 h-5 text-teal-400"></i>
+                    <h3 class="font-bold text-base">ประวัติการบันทึกการประเมิน</h3>
+                </div>
+                <button onclick="toggleHistoryModal(false)" class="text-slate-400 hover:text-white transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-4 overflow-y-auto space-y-3 flex-1 text-sm" id="historyList">
+                <!-- History Items Rendered Here -->
+            </div>
+            <div class="p-3 bg-slate-100 border-t border-slate-200 flex justify-between items-center">
+                <button onclick="clearHistory()" class="px-3 py-1.5 text-xs text-rose-600 font-semibold hover:bg-rose-50 rounded-lg transition">
+                    ลบประวัติทั้งหมด
+                </button>
+                <button onclick="toggleHistoryModal(false)" class="px-4 py-1.5 bg-slate-800 text-white text-xs font-bold rounded-lg hover:bg-slate-700 transition">
+                    ปิดหน้าต่าง
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="qrModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 flex flex-col items-center text-center shadow-2xl border border-slate-100">
+            <div class="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center text-purple-600 mb-3">
+                <i data-lucide="qr-code" class="w-6 h-6"></i>
+            </div>
+            <h3 class="font-bold text-slate-800 text-lg">QR Code สรุปผลการประเมิน</h3>
+            <p class="text-xs text-slate-500 mb-4" id="qrPatientName">-</p>
+            
+            <div class="p-3 bg-white rounded-xl border border-slate-200 shadow-inner mb-4 flex justify-center" id="qrcodeCanvas"></div>
+            
+            <div class="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200 w-full mb-4 text-left space-y-1" id="qrSummaryDetails">
+            </div>
+
+            <button onclick="toggleQRModal(false)" class="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-white text-sm font-bold rounded-xl transition">
+                ปิดหน้าต่าง
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const muscleGroups = [
+            { id: 'shoulder', name: '1. Shoulder Adduction / Abduction (กาง/หุบไหล่)' },
+            { id: 'elbow', name: '2. Elbow Flexion (งอศอก)' },
+            { id: 'wrist', name: '3. Wrist Extension (กระดกข้อมือ)' },
+            { id: 'hip', name: '4. Hip Flexion (งอสะโพก)' },
+            { id: 'knee', name: '5. Knee Extension (เหยียดเข่า)' },
+            { id: 'ankle', name: '6. Ankle Dorsiflexion (กระดกข้อเท้า)' }
+        ];
+
+        // Store scores: key = groupIndex_side ('0_R', '0_L')
+        const mrcScores = {};
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initMuscleTable();
+            setDefaultDates();
+            updateSignature();
+            evaluateRisk();
+            evaluateReadiness();
+            loadHistoryCount();
+        });
+
+        function initMuscleTable() {
+            const container = document.getElementById('muscleList');
+            container.innerHTML = muscleGroups.map((group, idx) => {
+                // Initialize default score = 5
+                mrcScores[`${idx}_R`] = 5;
+                mrcScores[`${idx}_L`] = 5;
+
+                return `
+                    <div class="p-3.5 bg-slate-50/80 rounded-xl border border-slate-200/80 hover:bg-slate-50 transition grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+                        <div class="md:col-span-4 font-bold text-slate-800">${group.name}</div>
+                        
+                        <!-- Right Side -->
+                        <div class="md:col-span-4 flex items-center justify-between md:justify-center gap-1 bg-white p-2 rounded-xl border border-slate-200">
+                            <span class="text-xs font-bold text-slate-500 md:hidden">ขวา:</span>
+                            <div class="flex gap-1">
+                                ${[0, 1, 2, 3, 4, 5].map(v => `
+                                    <button type="button" onclick="setMuscleGrade(${idx}, 'R', ${v})" id="btn_${idx}_R_${v}" class="grade-btn grade-btn-${idx}-R w-7 h-7 text-xs rounded-lg border border-slate-200 bg-slate-100 text-slate-700 hover:bg-teal-50 transition font-medium ${v === 5 ? 'active' : ''}">
+                                        ${v}
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <!-- Left Side -->
+                        <div class="md:col-span-4 flex items-center justify-between md:justify-center gap-1 bg-white p-2 rounded-xl border border-slate-200">
+                            <span class="text-xs font-bold text-slate-500 md:hidden">ซ้าย:</span>
+                            <div class="flex gap-1">
+                                ${[0, 1, 2, 3, 4, 5].map(v => `
+                                    <button type="button" onclick="setMuscleGrade(${idx}, 'L', ${v})" id="btn_${idx}_L_${v}" class="grade-btn grade-btn-${idx}-L w-7 h-7 text-xs rounded-lg border border-slate-200 bg-slate-100 text-slate-700 hover:bg-teal-50 transition font-medium ${v === 5 ? 'active' : ''}">
+                                        ${v}
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function setMuscleGrade(groupIndex, side, val) {
+            mrcScores[`${groupIndex}_${side}`] = val;
+
+            // Highlight button
+            document.querySelectorAll(`.grade-btn-${groupIndex}-${side}`).forEach(b => b.classList.remove('active'));
+            const targetBtn = document.getElementById(`btn_${groupIndex}_${side}_${val}`);
+            if (targetBtn) targetBtn.classList.add('active');
+
+            calculateMRC();
+        }
+
+        function setDefaultDates() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+
+            document.getElementById('icuAdmitDate').value = `${year}-${month}-${day}`;
+            document.getElementById('evalDateTime').value = `${year}-${month}-${day}T${hours}:${minutes}`;
+        }
+
+        document.getElementById('nurseName').addEventListener('input', updateSignature);
+        document.getElementById('evalDateTime').addEventListener('change', updateSignature);
+
+        function updateSignature() {
+            const nurse = document.getElementById('nurseName').value.trim() || '-';
+            const dtVal = document.getElementById('evalDateTime').value;
+            let formattedDt = '-';
+
+            if (dtVal) {
+                const dt = new Date(dtVal);
+                formattedDt = `${dt.getDate()}/${dt.getMonth()+1}/${dt.getFullYear()} เวลา ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')} น.`;
+            }
+
+            document.getElementById('signNurseName').innerText = nurse;
+            document.getElementById('signDateTime').innerText = formattedDt;
+        }
+
+        function evaluateRisk() {
+            const checkboxes = document.querySelectorAll('.risk-checkbox');
+            let checkedCount = 0;
+            checkboxes.forEach(cb => { if (cb.checked) checkedCount++; });
+
+            const badge = document.getElementById('riskStatusBadge');
+            if (checkedCount >= 1) {
+                badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300 flex items-center gap-1.5';
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-600 animate-pulse"></span> พบปัจจัยเสี่ยง (${checkedCount} ข้อ) - ต้องเฝ้าระวัง`;
+            } else {
+                badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1.5';
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> ไม่พบปัจจัยเสี่ยง (Low Risk)`;
+            }
+        }
+
+        function evaluateReadiness() {
+            const rass = document.getElementById('rassValue').value;
+            const cmd = document.getElementById('commandValue').value;
+
+            const rassBadge = document.getElementById('rassBadge');
+            const cmdBadge = document.getElementById('commandBadge');
+            const readinessBadge = document.getElementById('readinessStatusBadge');
+
+            let isRassPass = false;
+            let isCmdPass = false;
+
+            if (['+1', '0', '-1'].includes(rass)) {
+                isRassPass = true;
+                rassBadge.className = 'text-xs px-2.5 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800 border border-emerald-200';
+                rassBadge.innerText = 'ผ่าน';
+            } else if (rass !== '') {
+                isRassPass = false;
+                rassBadge.className = 'text-xs px-2.5 py-0.5 rounded-full font-bold bg-rose-100 text-rose-800 border border-rose-200';
+                rassBadge.innerText = 'ไม่ผ่าน';
+            } else {
+                rassBadge.className = 'text-xs px-2.5 py-0.5 rounded-full font-bold bg-slate-200 text-slate-600';
+                rassBadge.innerText = 'รอดำเนินการ';
+            }
+
+            if (cmd !== '') {
+                const score = parseInt(cmd);
+                if (score >= 3) {
+                    isCmdPass = true;
+                    cmdBadge.className = 'text-xs px-2.5 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800 border border-emerald-200';
+                    cmdBadge.innerText = 'ผ่าน';
+                } else {
+                    isCmdPass = false;
+                    cmdBadge.className = 'text-xs px-2.5 py-0.5 rounded-full font-bold bg-rose-100 text-rose-800 border border-rose-200';
+                    cmdBadge.innerText = 'ไม่ผ่าน';
+                }
+            } else {
+                cmdBadge.className = 'text-xs px-2.5 py-0.5 rounded-full font-bold bg-slate-200 text-slate-600';
+                cmdBadge.innerText = 'รอดำเนินการ';
+            }
+
+            const sec3Container = document.getElementById('section3Container');
+            const sec3LockMsg = document.getElementById('section3LockMsg');
+
+            if (rass !== '' && cmd !== '') {
+                if (isRassPass && isCmdPass) {
+                    readinessBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1.5';
+                    readinessBadge.innerHTML = '<i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> ผ่านความพร้อมการประเมิน';
+
+                    sec3Container.classList.remove('opacity-50', 'pointer-events-none');
+                    sec3LockMsg.className = 'text-xs text-emerald-700 font-bold flex items-center gap-1 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200';
+                    sec3LockMsg.innerHTML = '<i data-lucide="unlock" class="w-3.5 h-3.5"></i> ปลดล็อกแล้ว สามารถประเมิน MRC Score ได้';
+
+                    calculateMRC();
+                } else {
+                    readinessBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300 flex items-center gap-1.5';
+                    readinessBadge.innerHTML = '<i data-lucide="x-circle" class="w-3.5 h-3.5"></i> ไม่ผ่านความพร้อม';
+
+                    sec3Container.classList.add('opacity-50', 'pointer-events-none');
+                    sec3LockMsg.className = 'text-xs text-rose-600 font-semibold flex items-center gap-1 bg-rose-50 px-3 py-1 rounded-full border border-rose-200';
+                    sec3LockMsg.innerHTML = '<i data-lucide="lock" class="w-3.5 h-3.5"></i> ล็อกเนื่องจากไม่ผ่านส่วนที่ 2';
+
+                    updateInterventions('FAIL_SEC2');
+                }
+            } else {
+                readinessBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200 flex items-center gap-1.5';
+                readinessBadge.innerHTML = '<i data-lucide="alert-circle" class="w-3.5 h-3.5"></i> รอการประเมิน';
+                sec3Container.classList.add('opacity-50', 'pointer-events-none');
+            }
+            lucide.createIcons();
+        }
+
+        function calculateMRC() {
+            let totalRight = 0;
+            let totalLeft = 0;
+
+            muscleGroups.forEach((_, idx) => {
+                totalRight += mrcScores[`${idx}_R`] || 0;
+                totalLeft += mrcScores[`${idx}_L`] || 0;
+            });
+
+            const total = totalRight + totalLeft;
+
+            document.getElementById('subtotalRightText').innerText = totalRight;
+            document.getElementById('subtotalLeftText').innerText = totalLeft;
+            document.getElementById('totalMrcScore').innerText = total;
+
+            const badge = document.getElementById('mrcCategoryBadge');
+
+            if (total >= 48) {
+                badge.className = 'px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+                badge.innerText = 'กำลังกล้ามเนื้อปกติ / ความเสี่ยงต่ำ (MRC ≥ 48)';
+                updateInterventions('MRC_NORMAL');
+            } else {
+                badge.className = 'px-4 py-2 rounded-xl text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40';
+                badge.innerText = 'วินิจฉัยภาวะ ICUAW (MRC < 48)';
+                updateInterventions('MRC_ICUAW');
+            }
+        }
+
+        function updateInterventions(mode) {
+            const list = document.getElementById('interventionList');
+            const radioFailSec2 = document.getElementById('radioFailSec2');
+            const radioMrcNormal = document.getElementById('radioMrcNormal');
+            const radioMrcICUAW = document.getElementById('radioMrcICUAW');
+
+            const cardFailSec2 = document.getElementById('cardFailSec2');
+            const cardMrcNormal = document.getElementById('cardMrcNormal');
+            const cardMrcICUAW = document.getElementById('cardMrcICUAW');
+
+            [cardFailSec2, cardMrcNormal, cardMrcICUAW].forEach(c => c.className = 'p-4 rounded-xl border border-slate-200 bg-slate-50');
+            radioFailSec2.checked = false;
+            radioMrcNormal.checked = false;
+            radioMrcICUAW.checked = false;
+
+            let items = [];
+
+            if (mode === 'FAIL_SEC2') {
+                radioFailSec2.checked = true;
+                cardFailSec2.className = 'p-4 rounded-xl border-2 border-rose-400 bg-rose-50/70 shadow-sm';
+                items = [
+                    'ทำ Passive ROM exercise ทุกข้อต่อ อย่างน้อย 2 ครั้ง/วัน',
+                    'พลิกตัวเปลี่ยนท่าผู้ป่วยทุก 2 ชั่วโมง และจัดท่าทางเพื่อป้องกันข้อติด (Contracture)',
+                    'ประสานแพทย์เพื่อประเมินและปรับลด/หยุดยานอนหลับประจำวัน (Daily Sedation Vacation)',
+                    'วางแผนประเมินความพร้อม (RASS & 5 Open Commands) ซ้ำในวันถัดไป'
+                ];
+            } else if (mode === 'MRC_NORMAL') {
+                radioMrcNormal.checked = true;
+                cardMrcNormal.className = 'p-4 rounded-xl border-2 border-emerald-400 bg-emerald-50/70 shadow-sm';
+                items = [
+                    'ส่งเสริมให้ผู้ป่วยทำ Active exercise บนเตียงด้วยตนเองสม่ำเสมอ',
+                    'ดูแลความสุขสบาย พักผ่อนเพียงพอ และส่งเสริมการฟื้นฟูสภาพร่างกายทั่วไป',
+                    'ประเมิน MRC Sum-Score ติดตามอาการซ้ำวันละ 1 ครั้ง'
+                ];
+            } else if (mode === 'MRC_ICUAW') {
+                radioMrcICUAW.checked = true;
+                cardMrcICUAW.className = 'p-4 rounded-xl border-2 border-rose-500 bg-rose-50/90 shadow-sm';
+                items = [
+                    'รายงานแพทย์เจ้าของไข้ทราบผลการวินิจฉัยภาวะ ICUAW (MRC Sum Score < 48)',
+                    'ส่งปรึกษาทีมกายภาพบำบัด (Physical Therapist) เพื่อร่วมวางแผนฟื้นฟูเร่งด่วน',
+                    'เริ่มโปรแกรม Early Mobilization Protocol ตามระดับความสามารถผู้ป่วย (เช่น นั่งขอบเตียง / ยืน / เดิน)',
+                    'ปรับแผนการหย่าเครื่องช่วยหายใจ (Weaning Protocol) ร่วมกับทีมแพทย์ผู้รักษา',
+                    'ควบคุมระดับน้ำตาลในเลือดให้อยู่ในช่วงเป้าหมายที่เหมาะสม (140 - 180 mg/dL)'
+                ];
+            }
+
+            list.innerHTML = items.map(item => `
+                <label class="flex items-start gap-2.5 p-2.5 rounded-lg hover:bg-white transition cursor-pointer select-none border border-transparent hover:border-slate-200">
+                    <input type="checkbox" checked class="mt-0.5 w-4 h-4 text-teal-600 rounded focus:ring-teal-500 border-slate-300">
+                    <span class="text-slate-700 leading-snug">${item}</span>
+                </label>
+            `).join('');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toastMessage');
+            document.getElementById('toastText').innerText = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3000);
+        }
+
+        function saveRecord() {
+            const patient = document.getElementById('patientInfo').value.trim();
+            if (!patient) {
+                showToast('กรุณาระบุชื่อ-สกุล หรือ HN ผู้ป่วยก่อนทำการบันทึก');
+                document.getElementById('patientInfo').focus();
+                return;
+            }
+
+            const record = {
+                id: Date.now(),
+                patient: patient,
+                diagnosis: document.getElementById('diagnosis').value,
+                evalDateTime: document.getElementById('evalDateTime').value,
+                nurse: document.getElementById('nurseName').value,
+                mrcTotal: document.getElementById('totalMrcScore').innerText,
+                readinessPass: document.getElementById('readinessStatusBadge').innerText
+            };
+
+            const history = JSON.parse(localStorage.getItem('icu_mrc_history') || '[]');
+            history.unshift(record);
+            localStorage.setItem('icu_mrc_history', JSON.stringify(history));
+
+            loadHistoryCount();
+            showToast('บันทึกแบบประเมินเรียบร้อยแล้ว!');
+        }
+
+        function loadHistoryCount() {
+            const history = JSON.parse(localStorage.getItem('icu_mrc_history') || '[]');
+            document.getElementById('historyCount').innerText = history.length;
+        }
+
+        function toggleHistoryModal(show) {
+            const modal = document.getElementById('historyModal');
+            if (show) {
+                renderHistoryList();
+                modal.classList.remove('hidden');
+            } else {
+                modal.classList.add('hidden');
+            }
+        }
+
+        function renderHistoryList() {
+            const history = JSON.parse(localStorage.getItem('icu_mrc_history') || '[]');
+            const container = document.getElementById('historyList');
+
+            if (history.length === 0) {
+                container.innerHTML = '<div class="text-center py-8 text-slate-400">ยังไม่มีประวัติการบันทึก</div>';
+                return;
+            }
+
+            container.innerHTML = history.map(item => `
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 flex justify-between items-center">
+                    <div>
+                        <div class="font-bold text-slate-800">${item.patient}</div>
+                        <div class="text-xs text-slate-500">วันที่: ${item.evalDateTime ? item.evalDateTime.replace('T', ' ') : '-'} | พยาบาล: ${item.nurse || '-'}</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-base font-black text-teal-700">MRC ${item.mrcTotal}/60</div>
+                        <div class="text-[11px] text-slate-500">${item.readinessPass}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function clearHistory() {
+            localStorage.removeItem('icu_mrc_history');
+            renderHistoryList();
+            loadHistoryCount();
+            showToast('ลบประวัติการบันทึกทั้งหมดแล้ว');
+        }
+
+        function toggleQRModal(show) {
+            const modal = document.getElementById('qrModal');
+            if (show) {
+                modal.classList.remove('hidden');
+            } else {
+                modal.classList.add('hidden');
+            }
+        }
+
+        function generatePatientQRCode() {
+            const patient = document.getElementById('patientInfo').value.trim() || 'ไม่ระบุชื่อผู้ป่วย';
+            const mrc = document.getElementById('totalMrcScore').innerText;
+            const dt = document.getElementById('evalDateTime').value || new Date().toLocaleString('th-TH');
+            const readiness = document.getElementById('readinessStatusBadge').innerText.trim();
+            const nurse = document.getElementById('nurseName').value.trim() || 'ไม่ระบุ';
+
+            document.getElementById('qrPatientName').innerText = patient;
+            
+            const qrSummary = `[สรุปผลประเมิน ICUAW]\nผู้ป่วย: ${patient}\nวัน-เวลา: ${dt}\nความพร้อม: ${readiness}\nคะแนน MRC Total: ${mrc}/60 คะแนน\nผู้ประเมิน: ${nurse}`;
+            
+            document.getElementById('qrSummaryDetails').innerHTML = `
+                <div><strong>ผู้ป่วย:</strong> ${patient}</div>
+                <div><strong>คะแนน MRC Total:</strong> <span class="text-purple-700 font-bold">${mrc} / 60</span></div>
+                <div><strong>สถานะความพร้อม:</strong> ${readiness}</div>
+                <div><strong>ผู้ประเมิน:</strong> ${nurse}</div>
+            `;
+
+            const container = document.getElementById('qrcodeCanvas');
+            container.innerHTML = '';
+            
+            new QRCode(container, {
+                text: qrSummary,
+                width: 180,
+                height: 180,
+                colorDark : "#1e1b4b",
+                colorLight : "#ffffff",
+                correctLevel : QRCode.CorrectLevel.H
+            });
+
+            toggleQRModal(true);
+            lucide.createIcons();
+        }
+
+        function resetForm() {
+            document.querySelectorAll('input[type="text"], select, textarea').forEach(input => input.value = '');
+            document.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+
+            muscleGroups.forEach((_, idx) => {
+                setMuscleGrade(idx, 'R', 5);
+                setMuscleGrade(idx, 'L', 5);
+            });
+
+            setDefaultDates();
+            evaluateRisk();
+            evaluateReadiness();
+            updateSignature();
+            showToast('ล้างข้อมูลแบบบันทึกแล้ว');
+        }
+    </script>
+</body>
+</html>
